@@ -5,9 +5,7 @@ from playwright.sync_api import sync_playwright
 import requests
 
 # --- Telegram Ayarları ---
-TELEGRAM_BOT_TOKEN = os.getenv(
-    "TELEGRAM_BOT_TOKEN", "9038495384:AAGREHlSvEZeXxwXek0z5bfkLTzEnKv1Loc"
-)
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "1910664923")
 
 # --- Takip ve İzleme Ayarları ---
@@ -40,6 +38,8 @@ def normalize_tr(metin: str) -> str:
 
 
 def telegram_bildirim_gonder(mesaj: str) -> None:
+    if not TELEGRAM_BOT_TOKEN:
+        raise ValueError("TELEGRAM_BOT_TOKEN tanımlı değil.")
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
     parca_boyutu = 3800
     for i in range(0, len(mesaj), parca_boyutu):
