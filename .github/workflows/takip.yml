@@ -2,13 +2,13 @@ name: e-Yaygin Bursa Kurs Takibi
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:
   takip:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Depoyu cek
         uses: actions/checkout@v4
