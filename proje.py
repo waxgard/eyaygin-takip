@@ -11,15 +11,14 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "1910664923")
 # --- Takip ve İzleme Ayarları ---
 HEDEF_URL = "https://e-yaygin.meb.gov.tr/pageKurslar.aspx"
 ARANAN_KELIMELER = [
-    "havuz",
-    "bilgisayar işletmenliği",
+    "havuz suyu",
     "doğalgaz",
 ]
 MAKS_SAYFA = 10
 
 # Bulut/sunucu ortamında her zaman True olmalı
 HEADLESS = True
-SLOW_MO = 300
+SLOW_MO = 100
 
 
 def normalize_tr(metin: str) -> str:
@@ -238,7 +237,7 @@ def tablodan_kurslari_oku(
         if kayit:
             kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi = kayit
             if satir_imzasi not in gorulen_imzalar:
-                gorulen_imzalar.add(satir_imzasi)
+                gorulen_imzalar.add(satir_imzalar)
                 sonuclar.append((kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi))
 
     return sonuclar
