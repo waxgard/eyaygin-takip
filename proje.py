@@ -237,7 +237,7 @@ def tablodan_kurslari_oku(
         if kayit:
             kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi = kayit
             if satir_imzasi not in gorulen_imzalar:
-                gorulen_imzalar.add(satir_imzalar)
+                gorulen_imzalar.add(satir_imzasi)
                 sonuclar.append((kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi))
 
     return sonuclar
