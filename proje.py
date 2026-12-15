@@ -14,11 +14,15 @@ ARANAN_KELIMELER = [
     "havuz suyu",
     "doğalgaz",
 ]
+ETIKETLER = {
+    "havuz suyu": "Havuz",
+    "doğalgaz": "Doğalgaz",
+}
 MAKS_SAYFA = 10
 
 # Bulut/sunucu ortamında her zaman True olmalı
 HEADLESS = True
-SLOW_MO = 100
+SLOW_MO = 300
 
 
 def normalize_tr(metin: str) -> str:
@@ -45,7 +49,7 @@ def telegram_bildirim_gonder(mesaj: str) -> None:
         parca = mesaj[i : i + parca_boyutu]
         resp = requests.post(
             url,
-            data={"chat_id": TELEGRAM_CHAT_ID, "text": parca, "parse_mode": "HTML"},
+            data={"chat_id": TELEGRAM_CHAT_ID, "text": parca},
             timeout=15,
         )
         resp.raise_for_status()
@@ -281,7 +285,9 @@ def kelime_icin_tum_sayfalari_tara(
 
 
 def main() -> None:
-    tum_bos_kurslar: list[tuple[str, str, str, str]] = []
+    gruplu_bos_kurslar: dict[str, list[tuple[str, str]]] = {
+        kelime: [] for kelime in ARANAN_KELIMELER
+    }
     ozet_satirlari: list[str] = []
     genel_bos_sayisi = 0
     genel_toplam_sayisi = 0
@@ -296,45 +302,52 @@ def main() -> None:
         for kelime in ARANAN_KELIMELER:
             bos_kurslar, toplam_kurs = kelime_icin_tum_sayfalari_tara(page, kelime)
             bos_adet = len(bos_kurslar)
+            etiket = ETIKETLER.get(kelime, kelime)
 
             genel_bos_sayisi += bos_adet
             genel_toplam_sayisi += toplam_kurs
 
             ozet_satirlari.append(
-                f"{kelime} boş kontenjanlı {bos_adet} toplam kurs {toplam_kurs}"
+                f"{etiket}: {bos_adet} boş / {toplam_kurs} toplam kurs"
             )
             print(ozet_satirlari[-1])
 
-            for kurs_adi, ilce, kontenjan in bos_kurslar:
-                tum_bos_kurslar.append((kelime, kurs_adi, ilce, kontenjan))
+            for _, ilce, kontenjan in bos_kurslar:
+                gruplu_bos_kurslar[kelime].append((ilce, kontenjan))
 
         browser.close()
 
     ozet_metni = "\n".join(f"• {s}" for s in ozet_satirlari)
     genel_ozet = (
-        f"Genel: boş kontenjanlı {genel_bos_sayisi} toplam kurs {genel_toplam_sayisi}"
+        f"Genel: {genel_bos_sayisi} boş / {genel_toplam_sayisi} toplam kurs"
     )
 
-    if tum_bos_kurslar:
-        detay_satirlari = "\n".join(
-            f"• <b>{kurs_adi}</b> | İlçe: {ilce} | Kontenjan: {kontenjan}"
-            for _, kurs_adi, ilce, kontenjan in tum_bos_kurslar
-        )
+    acik_bolumler: list[str] = []
+    for kelime in ARANAN_KELIMELER:
+        kayitlar = gruplu_bos_kurslar[kelime]
+        if kayitlar:
+            etiket = ETIKETLER.get(kelime, kelime)
+            satirlar = "\n".join(
+                f"{idx}. {ilce} — Kontenjan: {kontenjan}"
+                for idx, (ilce, kontenjan) in enumerate(kayitlar, start=1)
+            )
+            acik_bolumler.append(f"{etiket}\n{satirlar}")
+
+    if acik_bolumler:
+        acik_metni = "\n\n".join(acik_bolumler)
         mesaj = (
-            f"<b>e-Yaygın Bursa Kurs Özeti</b>\n"
             f"{ozet_metni}\n"
-            f"<b>{genel_ozet}</b>\n\n"
-            f"<b>Boş Kontenjanlı Kurslar:</b>\n"
-            f"{detay_satirlari}\n\n"
-            f"Bağlantı: {HEDEF_URL}"
+            f"{genel_ozet}\n\n"
+            f"Açık Kontenjanlar:\n\n"
+            f"{acik_metni}\n\n"
+            f"{HEDEF_URL}"
         )
     else:
         mesaj = (
-            f"<b>e-Yaygın Bursa Kurs Özeti</b>\n"
             f"{ozet_metni}\n"
-            f"<b>{genel_ozet}</b>\n\n"
-            f"Boş kontenjanlı kurs bulunamadı.\n"
-            f"Bağlantı: {HEDEF_URL}"
+            f"{genel_ozet}\n\n"
+            f"Şu an boş kontenjan yok.\n"
+            f"{HEDEF_URL}"
         )
 
     telegram_bildirim_gonder(mesaj)
