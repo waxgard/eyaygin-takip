@@ -241,7 +241,7 @@ def tablodan_kurslari_oku(
         if kayit:
             kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi = kayit
             if satir_imzasi not in gorulen_imzalar:
-                gorulen_imzalar.add(satir_imzasi)
+                gorulen_imzalar.add(satir_imzalar)
                 sonuclar.append((kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi))
 
     return sonuclar
@@ -317,11 +317,6 @@ def main() -> None:
 
         browser.close()
 
-    ozet_metni = "\n".join(f"• {s}" for s in ozet_satirlari)
-    genel_ozet = (
-        f"Genel: {genel_bos_sayisi} boş / {genel_toplam_sayisi} toplam kurs"
-    )
-
     acik_bolumler: list[str] = []
     for kelime in ARANAN_KELIMELER:
         kayitlar = gruplu_bos_kurslar[kelime]
@@ -334,6 +329,10 @@ def main() -> None:
             acik_bolumler.append(f"{etiket}\n{satirlar}")
 
     if acik_bolumler:
+        ozet_metni = "\n".join(f"• {s}" for s in ozet_satirlari)
+        genel_ozet = (
+            f"Genel: {genel_bos_sayisi} boş / {genel_toplam_sayisi} toplam kurs"
+        )
         acik_metni = "\n\n".join(acik_bolumler)
         mesaj = (
             f"{ozet_metni}\n"
@@ -342,16 +341,10 @@ def main() -> None:
             f"{acik_metni}\n\n"
             f"{HEDEF_URL}"
         )
+        telegram_bildirim_gonder(mesaj)
+        print("Boş kontenjan bulundu, Telegram bildirimi gönderildi.")
     else:
-        mesaj = (
-            f"{ozet_metni}\n"
-            f"{genel_ozet}\n\n"
-            f"Şu an boş kontenjan yok.\n"
-            f"{HEDEF_URL}"
-        )
-
-    telegram_bildirim_gonder(mesaj)
-    print("Telegram bildirimi gönderildi.")
+        print("Boş kontenjan bulunamadı, bildirim gönderilmedi.")
 
 
 if __name__ == "__main__":
