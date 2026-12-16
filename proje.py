@@ -58,10 +58,10 @@ def telegram_bildirim_gonder(mesaj: str) -> None:
 def kontenjan_bos_mu(kontenjan_metni: str) -> bool:
     eslesme = re.search(r"(\d+)\s*/\s*(\d+)", kontenjan_metni)
     if not eslesme:
-        return True
+        return False
     mevcut = int(eslesme.group(1))
     toplam = int(eslesme.group(2))
-    return mevcut < toplam
+    return toplam > 0 and mevcut < toplam
 
 
 def sayfayi_asagi_kaydir(page) -> None:
@@ -241,7 +241,7 @@ def tablodan_kurslari_oku(
         if kayit:
             kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi = kayit
             if satir_imzasi not in gorulen_imzalar:
-                gorulen_imzalar.add(satir_imzalar)
+                gorulen_imzalar.add(satir_imzasi)
                 sonuclar.append((kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi))
 
     return sonuclar
