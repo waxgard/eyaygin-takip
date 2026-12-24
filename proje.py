@@ -24,6 +24,7 @@ MAKS_SAYFA = 10
 HEADLESS = True
 SLOW_MO = 300
 
+
 def normalize_tr(metin: str) -> str:
     return (
         metin.replace("İ", "i")
@@ -240,7 +241,7 @@ def tablodan_kurslari_oku(
         if kayit:
             kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi = kayit
             if satir_imzasi not in gorulen_imzalar:
-                gorulen_imzalar.add(satir_imzalar)
+                gorulen_imzalar.add(satir_imzasi)
                 sonuclar.append((kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi))
 
     return sonuclar
@@ -270,7 +271,7 @@ def kelime_icin_tum_sayfalari_tara(
 
         for kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi in sayfa_kayitlari:
             if satir_imzasi not in tum_imzalar:
-                tum_imzalar.add(satir_imzalar)
+                tum_imzalar.add(satir_imzasi)
                 yeni_eklenen += 1
                 if bos_mu:
                     bos_kurslar.append((kurs_adi, ilce, kontenjan))
