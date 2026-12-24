@@ -12,9 +12,11 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "1910664923")
 HEDEF_URL = "https://e-yaygin.meb.gov.tr/pageKurslar.aspx"
 ARANAN_KELIMELER = [
     "havuz suyu",
+    "yakıt",
 ]
 ETIKETLER = {
     "havuz suyu": "Havuz",
+    "yakıt": "Yakıt",
 }
 MAKS_SAYFA = 10
 
@@ -239,7 +241,7 @@ def tablodan_kurslari_oku(
         if kayit:
             kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi = kayit
             if satir_imzasi not in gorulen_imzalar:
-                gorulen_imzalar.add(satir_imzasi)
+                gorulen_imzalar.add(satir_imzalar)
                 sonuclar.append((kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi))
 
     return sonuclar
@@ -269,7 +271,7 @@ def kelime_icin_tum_sayfalari_tara(
 
         for kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi in sayfa_kayitlari:
             if satir_imzasi not in tum_imzalar:
-                tum_imzalar.add(satir_imzasi)
+                tum_imzalar.add(satir_imzalar)
                 yeni_eklenen += 1
                 if bos_mu:
                     bos_kurslar.append((kurs_adi, ilce, kontenjan))
