@@ -24,7 +24,6 @@ MAKS_SAYFA = 10
 HEADLESS = True
 SLOW_MO = 300
 
-
 def normalize_tr(metin: str) -> str:
     return (
         metin.replace("İ", "i")
