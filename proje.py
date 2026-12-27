@@ -11,18 +11,18 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "1910664923")
 # --- Takip ve İzleme Ayarları ---
 HEDEF_URL = "https://e-yaygin.meb.gov.tr/pageKurslar.aspx"
 ARANAN_KELIMELER = [
-    "havuz suyu",
-    "yakıt",
+    "katı",
+    "sıvı",
 ]
 ETIKETLER = {
-    "havuz suyu": "Havuz",
-    "yakıt": "Yakıt",
+    "katı": "Katı",
+    "sıvı": "Sıvı",
 }
 MAKS_SAYFA = 10
 
 # Bulut/sunucu ortamında her zaman True olmalı
 HEADLESS = True
-SLOW_MO = 300
+SLOW_MO = 0
 
 
 def normalize_tr(metin: str) -> str:
@@ -49,7 +49,11 @@ def telegram_bildirim_gonder(mesaj: str) -> None:
         parca = mesaj[i : i + parca_boyutu]
         resp = requests.post(
             url,
-            data={"chat_id": TELEGRAM_CHAT_ID, "text": parca},
+            data={
+                "chat_id": TELEGRAM_CHAT_ID,
+                "text": parca,
+                "disable_web_page_preview": True,
+            },
             timeout=15,
         )
         resp.raise_for_status()
@@ -294,28 +298,29 @@ def main() -> None:
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=HEADLESS, slow_mo=SLOW_MO)
-        page = browser.new_page(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-        )
-        bursa_sec(page)
-
-        for kelime in ARANAN_KELIMELER:
-            bos_kurslar, toplam_kurs = kelime_icin_tum_sayfalari_tara(page, kelime)
-            bos_adet = len(bos_kurslar)
-            etiket = ETIKETLER.get(kelime, kelime)
-
-            genel_bos_sayisi += bos_adet
-            genel_toplam_sayisi += toplam_kurs
-
-            ozet_satirlari.append(
-                f"{etiket}: {bos_adet} boş / {toplam_kurs} toplam kurs"
+        try:
+            page = browser.new_page(
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
             )
-            print(ozet_satirlari[-1])
+            bursa_sec(page)
 
-            for _, ilce, kontenjan in bos_kurslar:
-                gruplu_bos_kurslar[kelime].append((ilce, kontenjan))
+            for kelime in ARANAN_KELIMELER:
+                bos_kurslar, toplam_kurs = kelime_icin_tum_sayfalari_tara(page, kelime)
+                bos_adet = len(bos_kurslar)
+                etiket = ETIKETLER.get(kelime, kelime)
 
-        browser.close()
+                genel_bos_sayisi += bos_adet
+                genel_toplam_sayisi += toplam_kurs
+
+                ozet_satirlari.append(
+                    f"{etiket}: {bos_adet} boş / {toplam_kurs} toplam kurs"
+                )
+                print(ozet_satirlari[-1])
+
+                for _, ilce, kontenjan in bos_kurslar:
+                    gruplu_bos_kurslar[kelime].append((ilce, kontenjan))
+        finally:
+            browser.close()
 
     acik_bolumler: list[str] = []
     for kelime in ARANAN_KELIMELER:
