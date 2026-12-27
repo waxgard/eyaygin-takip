@@ -12,11 +12,11 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "1910664923")
 HEDEF_URL = "https://e-yaygin.meb.gov.tr/pageKurslar.aspx"
 ARANAN_KELIMELER = [
     "havuz suyu",
-    "sıvı ve doğalgaz",
+    "katı, sıvı",
 ]
 ETIKETLER = {
     "havuz suyu": "Havuz",
-    "sıvı ve doğalgaz": "Sıvı ve Doğalgaz",
+    "katı, sıvı": "Katı, Sıvı",
 }
 MAKS_SAYFA = 10
 
