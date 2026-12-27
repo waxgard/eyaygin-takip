@@ -11,12 +11,12 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "1910664923")
 # --- Takip ve İzleme Ayarları ---
 HEDEF_URL = "https://e-yaygin.meb.gov.tr/pageKurslar.aspx"
 ARANAN_KELIMELER = [
-    "katı",
-    "sıvı",
+    "havuz suyu",
+    "sıvı ve doğalgaz",
 ]
 ETIKETLER = {
-    "katı": "Katı",
-    "sıvı": "Sıvı",
+    "havuz suyu": "Havuz",
+    "sıvı ve doğalgaz": "Sıvı ve Doğalgaz",
 }
 MAKS_SAYFA = 10
 
@@ -191,9 +191,17 @@ def sonraki_sayfaya_gec(page, mevcut_sayfa_no: int) -> bool:
     return False
 
 
+def kayit_anahtari_ve_imza(
+    kurs_adi: str, ilce: str, kontenjan: str
+) -> tuple[str, str]:
+    anahtar = normalize_tr(f"{kurs_adi}||{ilce}")
+    imza = normalize_tr(f"{kurs_adi}||{ilce}||{kontenjan}")
+    return anahtar, imza
+
+
 def hucrelerden_kayit_cikar(
     hucreler: list[str], kelime: str
-) -> tuple[str, str, str, bool, str] | None:
+) -> tuple[str, str, str, bool, str, str] | None:
     norm_kelime = normalize_tr(kelime)
     satir_birlesik = " ".join(hucreler)
     if norm_kelime not in normalize_tr(satir_birlesik):
@@ -222,16 +230,16 @@ def hucrelerden_kayit_cikar(
                 ilce = aday_ilce
                 break
 
-    satir_imzasi = normalize_tr(" | ".join(hucreler))
-    return kurs_adi, ilce, kontenjan, kontenjan_bos_mu(kontenjan), satir_imzasi
+    anahtar, imza = kayit_anahtari_ve_imza(kurs_adi, ilce, kontenjan)
+    return kurs_adi, ilce, kontenjan, kontenjan_bos_mu(kontenjan), anahtar, imza
 
 
 def tablodan_kurslari_oku(
     html_icerik: str, kelime: str
-) -> list[tuple[str, str, str, bool, str]]:
+) -> list[tuple[str, str, str, bool, str, str]]:
     soup = BeautifulSoup(html_icerik, "html.parser")
-    sonuclar: list[tuple[str, str, str, bool, str]] = []
-    gorulen_imzalar: set[str] = set()
+    sonuclar: list[tuple[str, str, str, bool, str, str]] = []
+    gorulen_anahtarlar: set[str] = set()
 
     for tr in soup.find_all("tr"):
         hucreler = [
@@ -243,17 +251,17 @@ def tablodan_kurslari_oku(
 
         kayit = hucrelerden_kayit_cikar(hucreler, kelime)
         if kayit:
-            kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi = kayit
-            if satir_imzasi not in gorulen_imzalar:
-                gorulen_imzalar.add(satir_imzasi)
-                sonuclar.append((kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi))
+            kurs_adi, ilce, kontenjan, bos_mu, anahtar, imza = kayit
+            if anahtar not in gorulen_anahtarlar:
+                gorulen_anahtarlar.add(anahtar)
+                sonuclar.append((kurs_adi, ilce, kontenjan, bos_mu, anahtar, imza))
 
     return sonuclar
 
 
 def kelime_icin_tum_sayfalari_tara(
     page, kelime: str
-) -> tuple[list[tuple[str, str, str]], int]:
+) -> tuple[list[tuple[str, str, str, str]], int]:
     text_inputs = page.locator("input[type='text']:visible")
     kurs_input = text_inputs.nth(2) if text_inputs.count() >= 3 else text_inputs.last
 
@@ -265,31 +273,31 @@ def kelime_icin_tum_sayfalari_tara(
 
     listele_butonuna_bas(page)
 
-    bos_kurslar: list[tuple[str, str, str]] = []
-    tum_imzalar: set[str] = set()
+    bos_kurslar: list[tuple[str, str, str, str]] = []
+    tum_anahtarlar: set[str] = set()
 
     for sayfa_no in range(1, MAKS_SAYFA + 1):
         sayfayi_asagi_kaydir(page)
         sayfa_kayitlari = tablodan_kurslari_oku(page.content(), kelime)
         yeni_eklenen = 0
 
-        for kurs_adi, ilce, kontenjan, bos_mu, satir_imzasi in sayfa_kayitlari:
-            if satir_imzasi not in tum_imzalar:
-                tum_imzalar.add(satir_imzasi)
+        for kurs_adi, ilce, kontenjan, bos_mu, anahtar, imza in sayfa_kayitlari:
+            if anahtar not in tum_anahtarlar:
+                tum_anahtarlar.add(anahtar)
                 yeni_eklenen += 1
                 if bos_mu:
-                    bos_kurslar.append((kurs_adi, ilce, kontenjan))
+                    bos_kurslar.append((kurs_adi, ilce, kontenjan, imza))
 
         if sayfa_no > 1 and yeni_eklenen == 0:
             break
         if not sonraki_sayfaya_gec(page, sayfa_no):
             break
 
-    return bos_kurslar, len(tum_imzalar)
+    return bos_kurslar, len(tum_anahtarlar)
 
 
 def main() -> None:
-    gruplu_bos_kurslar: dict[str, list[tuple[str, str]]] = {
+    gruplu_bos_kurslar: dict[str, list[tuple[str, str, str]]] = {
         kelime: [] for kelime in ARANAN_KELIMELER
     }
     ozet_satirlari: list[str] = []
@@ -317,8 +325,8 @@ def main() -> None:
                 )
                 print(ozet_satirlari[-1])
 
-                for _, ilce, kontenjan in bos_kurslar:
-                    gruplu_bos_kurslar[kelime].append((ilce, kontenjan))
+                for kurs_adi, ilce, kontenjan, imza in bos_kurslar:
+                    gruplu_bos_kurslar[kelime].append((ilce, kontenjan, kurs_adi))
         finally:
             browser.close()
 
@@ -328,8 +336,8 @@ def main() -> None:
         if kayitlar:
             etiket = ETIKETLER.get(kelime, kelime)
             satirlar = "\n".join(
-                f"{idx}. {ilce} — Kontenjan: {kontenjan}"
-                for idx, (ilce, kontenjan) in enumerate(kayitlar, start=1)
+                f"{idx}. {ilce} — Kontenjan: {kontenjan} ({kurs_adi})"
+                for idx, (ilce, kontenjan, kurs_adi) in enumerate(kayitlar, start=1)
             )
             acik_bolumler.append(f"{etiket}\n{satirlar}")
 
